@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Stack Execution Simulator</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/script.js" defer></script>
+</head>
+
+<body>
+
+<h2>Stack Execution Simulator</h2>
+
+<div id="mainLayout">
+
+  <!-- LEFT SIDE -->
+  <div id="leftPanel">
+    <textarea id="code">
+def add(a,b):
+    c = a + b
+    return c
+
+def main():
+    x = add(2,3)
+
+main()
+</textarea>
+
+    <br>
+    <button onclick="run()">Run</button>
+    <button onclick="autoPop()">Unwind Stack</button>
+  </div>
+
+  <!-- RIGHT SIDE -->
+  <div id="rightPanel">
+      <div id="stackContainer">
+          <div id="stack"></div>
+      </div>
+
+      <div id="log"></div>
+  </div>
+
+</div>
+
+</body>
+</html>
