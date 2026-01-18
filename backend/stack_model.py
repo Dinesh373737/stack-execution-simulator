@@ -1,63 +1,69 @@
 class StackFrame:
-    def __init__(self, func, params, old_fp):
+    def __init__(self, func, params, start_sp):
         self.func = func
-        self.params = params
-        self.old_fp = old_fp
-        self.slots = []   # ordered from bottom to top
+        self.slots = []
+        addr = start_sp
 
-        # locals (grow downward)
-        self.locals = {"temp": None}
+        # LEVEL 1 — parameters only (top of this frame)
+        for k in params:
+            self.slots.append({
+                "type": "param",
+                "name": k,
+                "level": 1,
+                "address": addr
+            })
+            addr -= 4
 
-        # saved registers
-        self.registers = {"R1": None, "R2": None}
+        # LEVEL 2 — return address + saved FP (shared, only once)
+        self.slots.append({
+            "type": "return_addr",
+            "name": "RET",
+            "level": 2,
+            "address": addr
+        })
+        addr -= 4
 
-        # Build memory layout (bottom → top)
-        for name, val in self.locals.items():
-            self.slots.append(("local", name, val))
+        self.slots.append({
+            "type": "saved_fp",
+            "name": "OLD_FP",
+            "level": 2,
+            "address": addr
+        })
+        addr -= 4
 
-        for r in self.registers:
-            self.slots.append(("saved_reg", r, None))
+        # LEVEL 3 — saved registers + local variable (shared, only once)
+        self.slots.append({
+            "type": "saved_reg",
+            "name": "R1",
+            "level": 3,
+            "address": addr
+        })
+        addr -= 4
 
-        self.slots.append(("saved_fp", old_fp, None))
-        self.slots.append(("return_addr", "RET", None))
+        self.slots.append({
+            "type": "saved_reg",
+            "name": "R2",
+            "level": 3,
+            "address": addr
+        })
+        addr -= 4
 
-        for k, v in params.items():
-            self.slots.append(("param", k, v))
+        self.slots.append({
+            "type": "local",
+            "name": "temp",
+            "level": 3,
+            "address": addr
+        })
 
 
 class VirtualStack:
     def __init__(self):
-        self.frames = []
         self.sp = 1000
-        self.fp = None
-        self.memory = []   # global stack memory
+        self.frames = []
 
     def push_frame(self, func, params):
-        frame = StackFrame(func, params, self.fp)
-        self.fp = self.sp
-
-        # push all slots
-        for slot in frame.slots:
-            self.memory.append(slot)
-            self.sp -= 4
-
+        frame = StackFrame(func, params, self.sp)
         self.frames.append(frame)
+        self.sp = frame.slots[-1]["address"] - 4
         return frame
 
-    def pop_one_slot(self):
-        if not self.memory:
-            return None
-
-        slot = self.memory.pop()
-        self.sp += 4
-        return slot
-
-    def pop_frame_completely(self):
-        popped = []
-        frame = self.frames.pop()
-
-        for _ in range(len(frame.slots)):
-            popped.append(self.pop_one_slot())
-
-        self.fp = frame.old_fp
-        return popped, frame.func

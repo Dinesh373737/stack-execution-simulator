@@ -5,23 +5,28 @@ def simulate(code):
     trace = run_and_trace(code)
     vs = VirtualStack()
     timeline = []
+    last_frame = None
 
     for e in trace:
         if e["event"] == "call":
-            vs.push_frame(e["function"], e["locals"])
-            timeline.append({"type":"push","func":e["function"]})
-
-        elif e["event"] == "return":
-          popped, func = vs.pop_frame_completely()
-
-    # Only show internals for non-main functions
-          if func != "main":
-            for slot in popped:
-               timeline.append({
-                 "type":"pop",
-                 "func":func,
-                 "slot":slot
+            frame = vs.push_frame(e["function"], e["locals"])
+            last_frame = frame
+            # Only add the last non-main function frame to timeline
+            if e["function"] != "main":
+                timeline.append({
+                    "type": "push",
+                    "func": e["function"],
+                    "slots": frame.slots
                 })
 
+        elif e["event"] == "return" and e["function"] != "main" and last_frame:
+            # Add pop events for unwinding - Level 1 → Level 2 → Level 3
+            for slot in last_frame.slots:
+                timeline.append({
+                    "type": "pop",
+                    "func": e["function"],
+                    "slot": slot
+                })
 
     return timeline
+
