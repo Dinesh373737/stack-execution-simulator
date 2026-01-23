@@ -1,5 +1,5 @@
 class StackFrame:
-    def __init__(self, func, params, start_sp):
+    def __init__(self, func, params, start_sp, frame_index):
         self.func = func
         self.slots = []
         addr = start_sp
@@ -31,10 +31,13 @@ class StackFrame:
         })
         addr -= 4
 
-        # LEVEL 3 — saved registers + local variable (shared, only once)
+        # LEVEL 3 — saved registers + local variable (unique per frame)
+        # Use frame_index to create unique register names
+        base_reg = frame_index * 2  # Each frame gets 2 unique registers
+        
         self.slots.append({
             "type": "saved_reg",
-            "name": "R1",
+            "name": f"R{base_reg + 1}",
             "level": 3,
             "address": addr
         })
@@ -42,7 +45,7 @@ class StackFrame:
 
         self.slots.append({
             "type": "saved_reg",
-            "name": "R2",
+            "name": f"R{base_reg + 2}",
             "level": 3,
             "address": addr
         })
@@ -62,7 +65,8 @@ class VirtualStack:
         self.frames = []
 
     def push_frame(self, func, params):
-        frame = StackFrame(func, params, self.sp)
+        frame_index = len(self.frames)
+        frame = StackFrame(func, params, self.sp, frame_index)
         self.frames.append(frame)
         self.sp = frame.slots[-1]["address"] - 4
         return frame
